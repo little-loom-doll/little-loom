@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Store — Little Loom</title><link rel="stylesheet" href="css/style.css"/><style>.footer .payments img{height:34px;width:auto;border-radius:6px;background:#fff;padding:2px;vertical-align:middle}</style></head>
+<body>
+<div class="top-banner">🎁 18% OFF · Code XMAS18</div>
+<header class="header">
+  <button class="menu-btn" onclick="document.getElementById('mMenu').classList.toggle('open')">☰</button>
+  <a href="index.html" class="logo">LITTLE LOOM</a>
+  <nav class="nav"><a href="index.html" class="">Home</a><a href="store.html" class="active">Store</a><a href="index.html#about" class="">About</a><a href="index.html#contact" class="">Contact</a></nav>
+  <div>🔍 &nbsp; 🛒</div>
+</header>
+<div id="mMenu" class="mobile-menu">
+  <a href="index.html">Home</a><a href="store.html">Store</a><a href="index.html#about">About</a><a href="index.html#contact">Contact</a>
+</div>
+<main class="wrap">
+  <div class="page-head"><h1>Store</h1><p>All 8 babies — Buy Now → Checkout</p></div>
+  <div class="grid" id="storeGrid"></div>
+  <div class="trust-row"><div>✓ Handcrafted</div><div>✓ Worldwide Shipping</div><div>✓ Secure Checkout</div></div>
+</main>
+<footer class="footer">
+  <div class="footer-social"><span>◎</span><span>f</span><span>▶</span><span>P</span><span>♪</span></div>
+  <div class="footer-links">
+    <button class="footer-toggle" onclick="this.nextElementSibling.classList.toggle('open')">About Little Loom <span>⌄</span></button>
+    <div class="footer-panel"><a href="index.html#about">Our Story</a><a href="index.html#about">Why Little Loom</a><a href="index.html#contact">Contact Us</a></div>
+    <button class="footer-toggle" onclick="this.nextElementSibling.classList.toggle('open')">Support <span>⌄</span></button>
+    <div class="footer-panel"><a href="index.html#contact">Track Order</a><a href="index.html#contact">Shipping</a><a href="index.html#contact">Returns</a></div>
+    <button class="footer-toggle" onclick="this.nextElementSibling.classList.toggle('open')">Information <span>⌄</span></button>
+    <div class="footer-panel"><a href="index.html#about">Privacy Policy</a><a href="index.html#about">Terms</a><a href="index.html#about">FAQ</a></div>
+  </div>
+  <div class="ratings"><div><b>🚀 Sitejabber</b><div class="stars">★★★★★ <span>4.8</span></div></div><div><b>★ Trustpilot</b><div class="stars green">★★★★☆ <span>4.2</span></div></div></div>
+  <div class="footer-contact"><span></b>Email: <a href="mailto:littleloomdoll@gmail.com" style="color:#b0c0f3"><b>littleloomdoll@gmail.com</b></a></span><span>WhatsApp: <b>ADD WHATSAPP LATER</b></span></div>
+  <p class="copy">© 2026 Little Loom®</p>
+  <p class="copy small">Copyright ©2024 The Little Loom Galleries. All rights reserved.</p>
+  <div class="payments"><img src="images/payments/paypal.png" alt="PayPal"><span>VISA</span><span>●● Mastercard</span><span>G Pay</span><img src="images/payments/apple.png" alt="Apple Pay"><span>AMEX</span></div>
+</footer>
+<script>const PRODUCTS=[
+ {id:'luna',name:'Luna',price:159.99,old:185.99,img:'images/luna.jpg',desc:'White koala outfit. Soft, lifelike, gift-ready.'},
+ {id:'sage',name:'Sage',price:149.99,old:169.99,img:'images/sage.jpg',desc:'Pink pants + bunny comforter. Sweet and calm.'},
+ {id:'mika',name:'Mika',price:199.99,old:null,img:'images/mika.jpg',desc:'Purple outfit with bunny. Hand-painted details.'},
+ {id:'azure',name:'Azure',price:149.99,old:179.99,img:'images/azure.jpg',desc:'Brown knit + heart bow. Cozy autumn baby.'},
+ {id:'ivy',name:'Ivy',price:169.99,old:189.99,img:'images/ivy.jpg',desc:'Navy bow in bouncer. Bright eyes, soft skin.'},
+ {id:'sunny',name:'Sunny',price:159.99,old:179.99,img:'images/sunny.jpg',desc:'Yellow knit. Sleeping peacefully.'},
+ {id:'ruby',name:'Ruby',price:189.99,old:219.99,img:'images/ruby.jpg',desc:'Red hair, pink top. Christmas close-up.'},
+ {id:'ruby-christmas',name:'Ruby Christmas',price:189.99,old:219.99,img:'images/ruby-christmas.jpg',desc:'Red hair sitting with toy. Christmas edition.'},
+];
+function cardHTML(p){return `<div class="card"><img src="${p.img}" alt="${p.name}"><div class="card-body"><h3>${p.name}</h3><div class="price">$${p.price} ${p.old?`<s>$${p.old}</s>`:''}</div><button class="buy-btn" onclick="buyNow('${p.id}')">BUY NOW</button></div></div>`}
+function buyNow(id){const p=PRODUCTS.find(x=>x.id===id);localStorage.setItem('littleloom_product',JSON.stringify(p));window.location.href='checkout.html';}
+
+document.getElementById('storeGrid').innerHTML=PRODUCTS.map(cardHTML).join('');
+</script></body></html>
