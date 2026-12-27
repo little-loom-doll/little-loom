@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Little Loom Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --cream:#fff8f6; --blush:#f9d7e0; --blush2:#fff0f4; --pink:#e91e63; --pink2:#c2185b;
+  --plum:#3d2233; --plum2:#5c2a44; --rose:#c98a6b; --gold:#d9b48f; --muted:#8a6b78;
+  --card:rgba(255,255,255,.82); --line:rgba(201,138,107,.28); --shadow:0 24px 60px rgba(61,34,51,.16);
+  --radius:24px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;color:var(--plum);background:
+  radial-gradient(circle at 8% 0%,rgba(249,215,224,.95),transparent 34%),
+  radial-gradient(circle at 96% 12%,rgba(217,180,143,.42),transparent 30%),
+  linear-gradient(145deg,#fff8f6 0%,#fff0f4 48%,#fde7ee 100%);min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+img{display:block;max-width:100%}
+.hidden{display:none!important}
+.serif{font-family:'Cormorant Garamond',serif}
+.eyebrow{letter-spacing:.24em;text-transform:uppercase;font-size:11px;font-weight:600;color:var(--rose)}
+.btn{border:0;border-radius:999px;padding:13px 22px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--pink),var(--pink2) 55%,var(--plum2));box-shadow:0 14px 30px rgba(233,30,99,.28);transition:.25s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 18px 36px rgba(233,30,99,.34)}
+.btn:disabled{opacity:.6;transform:none;cursor:wait}
+.btn-ghost{background:rgba(255,255,255,.72);color:var(--plum);border:1px solid var(--line);box-shadow:none}
+.btn-small{padding:9px 15px;font-size:13px}
+.btn-danger{background:linear-gradient(135deg,#b3261e,#7f1d1d);box-shadow:0 12px 24px rgba(179,38,30,.22)}
+.field{display:grid;gap:7px;margin-bottom:15px}
+.field label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field input,.field select,.field textarea{width:100%;border:1px solid rgba(201,138,107,.34);background:rgba(255,255,255,.9);border-radius:16px;padding:13px 15px;color:var(--plum);outline:none;transition:.2s}
+.field textarea{min-height:96px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(233,30,99,.12)}
+.checkrow{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 16px}
+.checkrow label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.checkrow input{accent-color:var(--pink);width:18px;height:18px}
+.error{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0}
+
+/* Login */
+.login-wrap{min-height:100vh;display:grid;grid-template-columns:1.08fr .92fr}
+.login-visual{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(61,34,51,.08),rgba(61,34,51,.72)),url('images/luna.jpg') center/cover no-repeat,linear-gradient(145deg,var(--blush),var(--pink2))}
+.login-visual:before{content:'';position:absolute;inset:22px;border:1px solid rgba(255,255,255,.55);border-radius:34px;pointer-events:none}
+.login-visual-copy{position:absolute;left:54px;right:54px;bottom:54px;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.35)}
+.login-visual-copy h1{font-family:'Cormorant Garamond',serif;font-size:clamp(52px,7vw,92px);line-height:.9;font-weight:600}
+.login-visual-copy p{margin-top:14px;max-width:520px;font-weight:300;line-height:1.7}
+.login-panel{display:flex;align-items:center;justify-content:center;padding:34px}
+.login-card{width:min(460px,100%);background:var(--card);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.75);border-radius:34px;padding:38px;box-shadow:var(--shadow)}
+.login-card h2{font-family:'Cormorant Garamond',serif;font-size:46px;line-height:1;margin:8px 0 10px}
+.login-card .sub{color:var(--muted);line-height:1.65;margin-bottom:26px;font-size:14px}
+.login-card .btn{width:100%;padding:15px}
+.login-note{margin-top:18px;text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
+
+/* App layout */
+.app{display:grid;grid-template-columns:282px 1fr;min-height:100vh}
+.sidebar{position:sticky;top:0;height:100vh;padding:30px 22px;color:#fff;overflow:hidden;background:
+  radial-gradient(circle at 20% 0%,rgba(233,30,99,.5),transparent 38%),
+  radial-gradient(circle at 100% 90%,rgba(217,180,143,.34),transparent 34%),
+  linear-gradient(180deg,#4a2438,#2e1826)}
+.sidebar:before{content:'';position:absolute;inset:16px;border:1px solid rgba(217,180,143,.32);border-radius:28px;pointer-events:none}
+.brand{position:relative;padding:8px 10px 24px;border-bottom:1px solid rgba(255,255,255,.14)}
+.brand h1{font-family:'Cormorant Garamond',serif;font-size:42px;line-height:.95;font-weight:600}
+.brand p{color:#f6cbd8;font-size:12px;letter-spacing:.22em;text-transform:uppercase;margin-top:8px}
+.nav{position:relative;display:grid;gap:9px;margin-top:26px}
+.nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid transparent;background:transparent;color:#ffeef4;border-radius:17px;padding:14px 15px;font-weight:500;transition:.22s}
+.nav button span{width:24px;text-align:center}
+.nav button:hover{background:rgba(255,255,255,.09)}
+.nav button.active{background:linear-gradient(135deg,rgba(233,30,99,.92),rgba(201,138,107,.72));border-color:rgba(255,255,255,.24);box-shadow:0 16px 32px rgba(0,0,0,.22)}
+.side-user{position:relative;margin-top:30px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:16px}
+.side-user small{color:#f6cbd8;display:block;margin-bottom:5px}
+.side-user b{font-size:13px;word-break:break-all}
+.side-user button{margin-top:14px;width:100%}
+.main{padding:28px;min-width:0}
+.main-inner{max-width:1280px;margin:0 auto}
+.hero{position:relative;overflow:hidden;border-radius:36px;min-height:282px;color:#fff;box-shadow:var(--shadow);background:linear-gradient(90deg,rgba(46,24,38,.88) 0%,rgba(92,42,68,.68) 48%,rgba(233,30,99,.18) 100%),url('images/ruby.jpg') center 34%/cover no-repeat,linear-gradient(135deg,var(--plum2),var(--pink))}
+.hero:before{content:'';position:absolute;inset:18px;border:1px solid rgba(255,255,255,.42);border-radius:28px;pointer-events:none}
+.hero-copy{position:relative;padding:48px;max-width:720px}
+.hero-copy h2{font-family:'Cormorant Garamond',serif;font-size:clamp(46px,6vw,76px);line-height:.92;font-weight:600;margin:10px 0 14px}
+.hero-copy p{font-weight:300;line-height:1.75;color:#fff0f4;max-width:560px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.glass-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(12px);border-radius:999px;padding:9px 14px;font-size:13px;font-weight:600}
+.section{display:none;margin-top:28px}
+.section.active{display:block;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.section-head{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:18px;flex-wrap:wrap}
+.section-head h3{font-family:'Cormorant Garamond',serif;font-size:44px;line-height:1;font-weight:600}
+.section-head p{color:var(--muted);margin-top:6px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:22px}
+.stat{background:var(--card);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.8);border-top:3px solid var(--gold);border-radius:26px;padding:22px;box-shadow:0 18px 42px rgba(61,34,51,.11)}
+.stat small{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.16em;text-transform:uppercase}
+.stat strong{display:block;font-family:'Cormorant Garamond',serif;font-size:42px;line-height:1.05;margin-top:8px}
+.stat span{color:var(--muted);font-size:13px}
+.grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;margin-top:18px}
+.panel{background:var(--card);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.82);border-radius:30px;padding:24px;box-shadow:0 18px 42px rgba(61,34,51,.11)}
+.panel h4{font-family:'Cormorant Garamond',serif;font-size:32px;line-height:1;margin-bottom:16px}
+.chart{display:flex;align-items:end;gap:12px;height:178px;padding-top:18px;border-bottom:1px solid var(--line)}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:9px;height:100%}
+.bar{width:min(44px,72%);min-height:5px;border-radius:999px 999px 8px 8px;background:linear-gradient(180deg,var(--gold),var(--pink));box-shadow:0 12px 24px rgba(233,30,99,.22)}
+.bar-wrap small{color:var(--muted);font-size:11px}
+.mini-order{display:flex;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid rgba(201,138,107,.2)}
+.mini-order:last-child{border-bottom:0}
+.mini-order b{font-size:14px}.mini-order small{display:block;color:var(--muted);margin-top:3px}
+.empty{text-align:center;color:var(--muted);padding:38px 18px;line-height:1.7}
+.empty .serif{font-size:34px;color:var(--plum);display:block;margin-bottom:6px}
+.toolbar{display:grid;grid-template-columns:1fr 210px auto;gap:12px;margin-bottom:18px}
+.toolbar input,.toolbar select{border:1px solid rgba(201,138,107,.34);background:rgba(255,255,255,.92);border-radius:999px;padding:13px 18px;outline:none;color:var(--plum)}
+.toolbar input:focus,.toolbar select:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(233,30,99,.12)}
+.orders{display:grid;gap:16px}
+.order-card{background:var(--card);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85);border-radius:30px;padding:18px;box-shadow:0 18px 42px rgba(61,34,51,.11);display:grid;grid-template-columns:118px 1fr;gap:18px}
+.order-card img{width:118px;height:142px;object-fit:cover;border-radius:22px;background:var(--blush)}
+.order-top{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.order-top h4{font-family:'Cormorant Garamond',serif;font-size:32px;line-height:1}
+.order-meta{color:var(--muted);font-size:13px;margin-top:5px;line-height:1.6}
+.status{display:inline-flex;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;height:fit-content}
+.status-New{background:#ffe3ee;color:#ad1457}.status-Paid{background:#e3f4e5;color:#256b35}
+.status-Shipped{background:#e3ecff;color:#274b9f}.status-Delivered{background:#e8f6f1;color:#17624f}
+.status-Cancelled{background:#f1e5e5;color:#8b2d2d}
+.order-details{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:16px}
+.detail{background:rgba(255,240,244,.72);border:1px solid rgba(201,138,107,.18);border-radius:17px;padding:12px}
+.detail small{display:block;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:5px}
+.detail b{font-size:14px;word-break:break-word}
+.order-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.order-actions select{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 14px;color:var(--plum)}
+.contact-link{text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--plum);border-radius:999px;padding:10px 15px;font-size:13px;font-weight:600}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:18px}
+.product-card{background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.9);border-radius:30px;overflow:hidden;box-shadow:0 20px 44px rgba(61,34,51,.13)}
+.product-photo{position:relative;aspect-ratio:4/5;background:linear-gradient(145deg,var(--blush),#fff)}
+.product-photo img{width:100%;height:100%;object-fit:cover}
+.badges{position:absolute;left:13px;top:13px;display:flex;gap:7px;flex-wrap:wrap}
+.badge{background:rgba(61,34,51,.72);color:#fff;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700}
+.badge.pink{background:rgba(233,30,99,.9)}
+.product-body{padding:18px}
+.product-body h4{font-family:'Cormorant Garamond',serif;font-size:32px;line-height:1}
+.product-body p{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 0 12px;min-height:42px}
+.price{font-weight:700;font-size:18px}.old{color:var(--muted);text-decoration:line-through;font-size:14px;margin-left:7px}
+.product-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(46,24,38,.58);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}
+.modal-panel{width:min(780px,100%);max-height:94vh;overflow:auto;background:linear-gradient(160deg,#fff,#fff4f7);border:1px solid rgba(217,180,143,.5);border-radius:34px;padding:30px;box-shadow:0 34px 90px rgba(0,0,0,.3)}
+.modal-head{display:flex;justify-content:space-between;gap:16px;align-items:start;margin-bottom:20px}
+.modal-head h3{font-family:'Cormorant Garamond',serif;font-size:42px;line-height:1}
+.close{border:1px solid var(--line);background:#fff;width:42px;height:42px;border-radius:50%;font-size:20px;color:var(--plum)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.full{grid-column:1/-1}
+.preview{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:22px;background:var(--blush);border:1px solid var(--line);margin-bottom:15px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);z-index:80;background:var(--plum);color:#fff;border:1px solid rgba(217,180,143,.55);border-radius:999px;padding:13px 20px;box-shadow:0 20px 44px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:.28s;max-width:92vw;text-align:center;font-size:14px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.bottom-nav{display:none}
+.loading{padding:54px 20px;text-align:center;color:var(--muted)}
+.spinner{width:44px;height:44px;margin:0 auto 16px;border-radius:50%;border:4px solid var(--blush);border-top-color:var(--pink);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media(max-width:980px){
+  .app{display:block}.sidebar{display:none}.main{padding:18px 16px 104px}
+  .grid2{grid-template-columns:1fr}
+  .bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:rgba(61,34,51,.92);backdrop-filter:blur(16px);border:1px solid rgba(217,180,143,.45);border-radius:26px;padding:9px;box-shadow:0 24px 54px rgba(61,34,51,.34)}
+  .bottom-nav button{border:0;background:transparent;color:#f6cbd8;border-radius:18px;padding:9px 2px;font-size:10px;font-weight:600}
+  .bottom-nav button span{display:block;font-size:19px;margin-bottom:2px}
+  .bottom-nav button.active{background:linear-gradient(135deg,var(--pink),var(--rose));color:#fff}
+}
+@media(max-width:760px){
+  .login-wrap{grid-template-columns:1fr}.login-visual{min-height:44vh}.login-visual-copy{left:30px;right:30px;bottom:34px}
+  .login-panel{padding:20px 16px 34px}.login-card{padding:28px 22px;border-radius:28px}
+  .hero{min-height:330px}.hero-copy{padding:34px 28px}
+  .stats{grid-template-columns:1fr 1fr}.stat{padding:17px}.stat strong{font-size:34px}
+  .toolbar{grid-template-columns:1fr}.products{grid-template-columns:1fr 1fr;gap:12px}
+  .product-body{padding:14px}.product-body h4{font-size:27px}.product-body p{min-height:0}
+  .order-card{grid-template-columns:1fr}.order-card img{width:100%;height:230px}
+  .settings-grid,.form-grid{grid-template-columns:1fr}.modal-panel{padding:24px 18px}
+  .section-head h3{font-size:38px}
+}
+@media(max-width:430px){.products{grid-template-columns:1fr 1fr}.product-actions .btn{padding:8px 11px;font-size:12px}.stats{gap:11px}}
+</style>
+</head>
+<body>
+
+<div id="loginView" class="login-wrap">
+  <section class="login-visual">
+    <div class="login-visual-copy">
+      <div class="eyebrow" style="color:#ffd9e5">Luxury Boutique Office</div>
+      <h1>Little<br>Loom</h1>
+      <p>Cinematic orders, products, photos and sales in one private place. Soft pink, rose gold, and made for phone and laptop.</p>
+    </div>
+  </section>
+  <section class="login-panel">
+    <form class="login-card" id="loginForm">
+      <div class="eyebrow">Private Admin</div>
+      <h2>Welcome back</h2>
+      <p class="sub">Login with your admin email and the password you created in Supabase. Customers cannot enter this office.</p>
+      <div class="field"><label>Admin Email</label><input id="loginEmail" type="email" value="fonsmithmondoza@gmail.com" autocomplete="email" required></div>
+      <div class="field"><label>Admin Password</label><input id="loginPassword" type="password" placeholder="Your admin password" autocomplete="current-password" required></div>
+      <div class="error" id="loginError"></div>
+      <button class="btn" id="loginBtn" type="submit">Enter Admin</button>
+      <p class="login-note">Only your approved admin email can see orders and change products.</p>
+    </form>
+  </section>
+</div>
+
+<div id="appView" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><h1>Little Loom</h1><p>Luxury Admin</p></div>
+    <nav class="nav">
+      <button data-nav="dashboard" class="active"><span>✦</span>Dashboard</button>
+      <button data-nav="orders"><span>♡</span>Orders <b id="sideNewCount"></b></button>
+      <button data-nav="products"><span>❀</span>Products</button>
+      <button data-nav="settings"><span>⚙</span>Settings</button>
+      <button onclick="openProductForm()"><span>+</span>Add New Baby</button>
+    </nav>
+    <div class="side-user"><small>Signed in as</small><b id="sideEmail"></b><button class="btn btn-ghost btn-small" onclick="logout()">Logout</button></div>
+  </aside>
+
+  <main class="main"><div class="main-inner">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="glass-badge" id="heroBadge">✦ Little Loom control room</span>
+        <h2>Your boutique,<br>beautifully in control.</h2>
+        <p id="heroText">See new orders, add babies with photos from your phone, change prices, and watch sales grow.</p>
+        <div class="hero-actions">
+          <button class="btn" onclick="showSection('orders')">View Orders</button>
+          <button class="btn btn-ghost" onclick="openProductForm()">+ Add New Baby</button>
+          <button class="btn btn-ghost" onclick="loadAll(true)">Refresh</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="section-dashboard" class="section active">
+      <div class="stats" id="stats"></div>
+      <div class="grid2">
+        <div class="panel"><h4>Sales, last 7 days</h4><div class="chart" id="salesChart"></div></div>
+        <div class="panel"><h4>Latest orders</h4><div id="recentOrders"></div></div>
+      </div>
+    </section>
+
+    <section id="section-orders" class="section">
+      <div class="section-head"><div><div class="eyebrow">Customer Orders</div><h3>Orders</h3><p>Search, contact customers, and change order status.</p></div><button class="btn btn-ghost" onclick="loadAll(true)">Refresh Orders</button></div>
+      <div class="toolbar">
+        <input id="orderSearch" type="search" placeholder="Search name, phone, email, baby, order ID">
+        <select id="orderFilter"><option value="">All statuses</option><option>New</option><option>Paid</option><option>Shipped</option><option>Delivered</option><option>Cancelled</option></select>
+        <button class="btn" onclick="renderOrders()">Search</button>
+      </div>
+      <div class="orders" id="ordersList"></div>
+    </section>
+
+    <section id="section-products" class="section">
+      <div class="section-head"><div><div class="eyebrow">Boutique Collection</div><h3>Products</h3><p>Add, edit, hide, or delete babies. Changes save in Supabase.</p></div><button class="btn" onclick="openProductForm()">+ Add New Baby</button></div>
+      <div class="products" id="productsList"></div>
+    </section>
+
+    <section id="section-settings" class="section">
+      <div class="section-head"><div><div class="eyebrow">Store Settings</div><h3>Settings</h3><p>Save contact and payment information for your admin office.</p></div></div>
+      <form class="panel" id="settingsForm">
+        <div class="settings-grid">
+          <div class="field"><label>Store Email</label><input id="setEmail" type="email" placeholder="littleloomdoll@gmail.com"></div>
+          <div class="field"><label>WhatsApp Number</label><input id="setWhatsapp" placeholder="Country code + number"></div>
+          <div class="field"><label>Announcement</label><input id="setAnnouncement" placeholder="18% OFF Code XMAS18"></div>
+          <div class="field"><label>Admin Email</label><input value="fonsmithmondoza@gmail.com" disabled></div>
+          <div class="field" style="grid-column:1/-1"><label>Payment Details For Customers</label><textarea id="setPayment" placeholder="Write PayPal, Zelle, Cash App, Apple Pay, Venmo, or Gift Card instructions here. This stays private in admin for now."></textarea></div>
+        </div>
+        <button class="btn" type="submit">Save Settings</button>
+      </form>
+    </section>
+  </div></main>
+
+  <nav class="bottom-nav">
+    <button data-nav="dashboard" class="active"><span>✦</span>Home</button>
+    <button data-nav="orders"><span>♡</span>Orders</button>
+    <button onclick="openProductForm()"><span>+</span>Add</button>
+    <button data-nav="products"><span>❀</span>Babies</button>
+    <button data-nav="settings"><span>⚙</span>Settings</button>
+  </nav>
+</div>
+
+<div id="productModal" class="modal hidden">
+  <form class="modal-panel" id="productForm">
+    <div class="modal-head"><div><div class="eyebrow">Boutique Product</div><h3 id="productFormTitle">Add New Baby</h3></div><button type="button" class="close" onclick="closeProductForm()">×</button></div>
+    <img class="preview" id="productPreview" src="images/luna.jpg" alt="Product preview" onerror="this.src='images/luna.jpg'">
+    <div class="form-grid">
+      <div class="field"><label>Baby Name</label><input id="pName" required placeholder="Example: Luna"></div>
+      <div class="field"><label>Product Code</label><input id="pSlug" placeholder="Auto from name"></div>
+      <div class="field"><label>Price $</label><input id="pPrice" type="number" step="0.01" min="0" required placeholder="159.99"></div>
+      <div class="field"><label>Old Price $</label><input id="pOldPrice" type="number" step="0.01" min="0" placeholder="185.99"></div>
+      <div class="field full"><label>Description</label><textarea id="pDescription" placeholder="Soft, lifelike, gift-ready."></textarea></div>
+      <div class="field"><label>Sizes</label><input id="pSizes" value="16 inch,12 inch,20 inch"></div>
+      <div class="field"><label>Sort Order</label><input id="pSort" type="number" value="9"></div>
+      <div class="field full"><label>Photo From Phone Or Laptop</label><input id="pPhoto" type="file" accept="image/jpeg,image/png,image/webp"></div>
+      <div class="field full"><label>Or Photo Path / Link</label><input id="pImageUrl" placeholder="images/luna.jpg"></div>
+    </div>
+    <div class="checkrow">
+      <label><input id="pVisible" type="checkbox" checked> Show in store</label>
+      <label><input id="pStock" type="checkbox" checked> In stock</label>
+    </div>
+    <div class="error" id="productError"></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn" id="saveProductBtn" type="submit">Save Baby</button><button class="btn btn-ghost" type="button" onclick="closeProductForm()">Cancel</button></div>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://wdfvzalpsvxtecdcahrt.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_DsBhMUKkkykX-qeydU5NkQ_F-7nJE1I';
+const ADMIN_EMAIL = 'fonsmithmondoza@gmail.com';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let products = [], orders = [], editingId = null, selectedPhoto = null;
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => '$' + Number(v || 0).toFixed(2);
+const slugify = v => String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3400); }
+function fmtDate(v){ if(!v) return ''; return new Date(v).toLocaleString([], {dateStyle:'medium', timeStyle:'short'}); }
+function imgSrc(v){ return v || 'images/luna.jpg'; }
+
+async function init(){
+  const { data } = await db.auth.getSession();
+  handleSession(data.session);
+  db.auth.onAuthStateChange((event, session) => handleSession(session));
+}
+function handleSession(session){
+  const email = session?.user?.email?.toLowerCase();
+  if(session && email === ADMIN_EMAIL){
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    $('sideEmail').textContent = email;
+    loadAll();
+  }else{
+    $('appView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+    if(session && email !== ADMIN_EMAIL){ db.auth.signOut(); $('loginError').textContent = 'This email is not the approved Little Loom admin.'; }
+  }
+}
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('loginEmail').value.trim().toLowerCase();
+  const password = $('loginPassword').value;
+  $('loginError').textContent = '';
+  if(email !== ADMIN_EMAIL){ $('loginError').textContent = 'Use the approved admin email: ' + ADMIN_EMAIL; return; }
+  $('loginBtn').disabled = true; $('loginBtn').textContent = 'Opening your boutique office...';
+  const { error } = await db.auth.signInWithPassword({ email, password });
+  $('loginBtn').disabled = false; $('loginBtn').textContent = 'Enter Admin';
+  if(error) $('loginError').textContent = error.message;
+});
+async function logout(){ await db.auth.signOut(); toast('Logged out. See you soon.'); }
+
+document.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => showSection(btn.dataset.nav)));
+function showSection(name){
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  $('section-' + name).classList.add('active');
+  document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === name));
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+async function loadAll(showToast){
+  $('stats').innerHTML = '<div class="panel loading" style="grid-column:1/-1"><div class="spinner"></div>Loading your boutique...</div>';
+  const [pRes, oRes, sRes] = await Promise.all([
+    db.from('products').select('*').order('sort_order', {ascending:true}).order('created_at', {ascending:true}),
+    db.from('orders').select('*').order('created_at', {ascending:false}),
+    db.from('settings').select('*').eq('id',1).maybeSingle()
+  ]);
+  if(pRes.error) toast('Products error: ' + pRes.error.message);
+  if(oRes.error) toast('Orders error: ' + oRes.error.message);
+  products = pRes.data || [];
+  orders = oRes.data || [];
+  if(sRes.data){
+    $('setEmail').value = sRes.data.store_email || '';
+    $('setWhatsapp').value = sRes.data.whatsapp || '';
+    $('setAnnouncement').value = sRes.data.announcement || '';
+    $('setPayment').value = sRes.data.payment_details || '';
+  }
+  renderAll();
+  if(showToast) toast('Admin refreshed.');
+}
+function renderAll(){ renderDashboard(); renderOrders(); renderProducts(); }
+function validOrders(){ return orders.filter(o => o.status !== 'Cancelled'); }
+function sumOrders(list){ return list.reduce((sum,o) => sum + Number(o.total_price || 0), 0); }
+function renderDashboard(){
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const startWeek = new Date(startToday); startWeek.setDate(startWeek.getDate() - 6);
+  const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const valid = validOrders();
+  const today = valid.filter(o => new Date(o.created_at) >= startToday);
+  const week = valid.filter(o => new Date(o.created_at) >= startWeek);
+  const month = valid.filter(o => new Date(o.created_at) >= startMonth);
+  const newCount = orders.filter(o => o.status === 'New').length;
+  const bestMap = {};
+  valid.forEach(o => { bestMap[o.product_name] = (bestMap[o.product_name] || 0) + Number(o.quantity || 1); });
+  const best = Object.entries(bestMap).sort((a,b)=>b[1]-a[1])[0];
+  $('sideNewCount').textContent = newCount ? '(' + newCount + ')' : '';
+  $('heroBadge').textContent = newCount ? '♡ ' + newCount + ' new order' + (newCount>1?'s':'') + ' waiting' : '✦ Little Loom control room';
+  $('stats').innerHTML = [
+    ['Sales Today', money(sumOrders(today)), today.length + ' orders today'],
+    ['Sales 7 Days', money(sumOrders(week)), week.length + ' orders this week'],
+    ['Sales This Month', money(sumOrders(month)), month.length + ' orders this month'],
+    ['New Orders', newCount, orders.length + ' total orders'],
+    ['Products', products.length, products.filter(p=>p.is_visible).length + ' visible in store'],
+    ['Best Seller', best ? esc(best[0]) : 'No sales yet', best ? best[1] + ' sold' : 'Orders will show here']
+  ].map(x => `<div class="stat"><small>${x[0]}</small><strong>${x[1]}</strong><span>${x[2]}</span></div>`).join('');
+
+  const days = [];
+  for(let i=6;i>=0;i--){
+    const d = new Date(startToday); d.setDate(d.getDate()-i);
+    const next = new Date(d); next.setDate(next.getDate()+1);
+    const total = sumOrders(valid.filter(o => { const t=new Date(o.created_at); return t>=d && t<next; }));
+    days.push({label:d.toLocaleDateString([], {weekday:'short'}), total});
+  }
+  const max = Math.max(...days.map(d=>d.total), 1);
+  $('salesChart').innerHTML = days.map(d => `<div class="bar-wrap"><small>${money(d.total)}</small><div class="bar" style="height:${Math.max(4, d.total/max*118)}px"></div><small>${d.label}</small></div>`).join('');
+
+  $('recentOrders').innerHTML = orders.length ? orders.slice(0,5).map(o => `
+    <div class="mini-order"><div><b>${esc(o.product_name)} × ${esc(o.quantity)}</b><small>${esc(o.customer_name)} · ${fmtDate(o.created_at)}</small></div><div style="text-align:right"><b>${money(o.total_price)}</b><small>${esc(o.status)}</small></div></div>`).join('')
+    : '<div class="empty"><span class="serif">No orders yet</span>New customer orders will appear here beautifully.</div>';
+}
+
+$('orderSearch').addEventListener('input', renderOrders);
+$('orderFilter').addEventListener('change', renderOrders);
+function renderOrders(){
+  const q = $('orderSearch').value.trim().toLowerCase();
+  const filter = $('orderFilter').value;
+  const list = orders.filter(o => {
+    const text = [o.order_code,o.product_name,o.customer_name,o.customer_phone,o.customer_email,o.city,o.country,o.payment_method].join(' ').toLowerCase();
+    return (!q || text.includes(q)) && (!filter || o.status === filter);
+  });
+  $('ordersList').innerHTML = list.length ? list.map(o => {
+    const digits = String(o.customer_phone || '').replace(/\D/g,'');
+    return `<article class="order-card">
+      <img src="${esc(imgSrc(o.product_image))}" alt="${esc(o.product_name)}" onerror="this.src='images/luna.jpg'">
+      <div>
+        <div class="order-top"><div><h4>${esc(o.product_name)} × ${esc(o.quantity)}</h4><div class="order-meta">Order ${esc(o.order_code)} · ${fmtDate(o.created_at)}<br>${esc(o.customer_name)} · ${esc(o.city || '')}, ${esc(o.country || '')}</div></div><span class="status status-${esc(o.status)}">${esc(o.status)}</span></div>
+        <div class="order-details">
+          <div class="detail"><small>Total</small><b>${money(o.total_price)}</b></div>
+          <div class="detail"><small>Payment</small><b>${esc(o.payment_method || 'Not selected')}</b></div>
+          <div class="detail"><small>Size</small><b>${esc(o.size || '')}</b></div>
+          <div class="detail"><small>Phone / WhatsApp</small><b>${esc(o.customer_phone || '')}</b></div>
+          <div class="detail"><small>Email</small><b>${esc(o.customer_email || '')}</b></div>
+          <div class="detail"><small>Address</small><b>${esc(o.address || '')}</b></div>
+        </div>
+        <div class="order-actions">
+          <select onchange="updateOrderStatus('${o.id}', this.value)">${['New','Paid','Shipped','Delivered','Cancelled'].map(s=>`<option ${s===o.status?'selected':''}>${s}</option>`).join('')}</select>
+          ${digits ? `<a class="contact-link" target="_blank" href="https://wa.me/${digits}">WhatsApp Customer</a>` : ''}
+          ${o.customer_email ? `<a class="contact-link" href="mailto:${esc(o.customer_email)}">Email Customer</a>` : ''}
+          <button class="btn btn-danger btn-small" onclick="deleteOrder('${o.id}')">Delete</button>
+        </div>
+      </div>
+    </article>`;
+  }).join('') : '<div class="panel empty"><span class="serif">No orders found</span>Try another search, or wait for your next customer order.</div>';
+}
+async function updateOrderStatus(id, status){
+  const { error } = await db.from('orders').update({status, updated_at:new Date().toISOString()}).eq('id', id);
+  if(error){ toast('Could not update order: ' + error.message); return; }
+  const order = orders.find(o=>o.id===id); if(order) order.status = status;
+  renderDashboard(); renderOrders(); toast('Order marked ' + status + '.');
+}
+async function deleteOrder(id){
+  const order = orders.find(o=>o.id===id);
+  if(!confirm('Delete order ' + (order?.order_code || '') + '? This cannot be undone.')) return;
+  const { error } = await db.from('orders').delete().eq('id', id);
+  if(error){ toast('Could not delete order: ' + error.message); return; }
+  orders = orders.filter(o=>o.id!==id); renderDashboard(); renderOrders(); toast('Order deleted.');
+}
+
+function renderProducts(){
+  $('productsList').innerHTML = products.length ? products.map(p => `
+    <article class="product-card">
+      <div class="product-photo"><img src="${esc(imgSrc(p.image_url))}" alt="${esc(p.name)}" onerror="this.src='images/luna.jpg'">
+        <div class="badges"><span class="badge pink">${p.is_visible ? 'Visible' : 'Hidden'}</span><span class="badge">${p.in_stock ? 'In Stock' : 'Sold Out'}</span></div>
+      </div>
+      <div class="product-body"><h4>${esc(p.name)}</h4><p>${esc(p.description || '')}</p>
+        <div><span class="price">${money(p.price)}</span>${p.old_price ? `<span class="old">${money(p.old_price)}</span>` : ''}</div>
+        <div class="product-actions">
+          <button class="btn btn-small" onclick="openProductForm('${p.id}')">Edit</button>
+          <button class="btn btn-ghost btn-small" onclick="toggleProduct('${p.id}','is_visible')">${p.is_visible ? 'Hide' : 'Show'}</button>
+          <button class="btn btn-ghost btn-small" onclick="toggleProduct('${p.id}','in_stock')">${p.in_stock ? 'Sold Out' : 'In Stock'}</button>
+          <button class="btn btn-danger btn-small" onclick="deleteProduct('${p.id}')">Delete</button>
+        </div>
+      </div>
+    </article>`).join('')
+    : '<div class="panel empty" style="grid-column:1/-1"><span class="serif">No products yet</span>Add your first baby with the Add New Baby button.</div>';
+}
+function openProductForm(id){
+  editingId = id || null; selectedPhoto = null;
+  const p = products.find(x=>x.id===id);
+  $('productFormTitle').textContent = p ? 'Edit ' + p.name : 'Add New Baby';
+  $('pName').value = p?.name || '';
+  $('pSlug').value = p?.slug || '';
+  $('pPrice').value = p?.price ?? '';
+  $('pOldPrice').value = p?.old_price ?? '';
+  $('pDescription').value = p?.description || '';
+  $('pSizes').value = p?.sizes || '16 inch,12 inch,20 inch';
+  $('pSort').value = p?.sort_order ?? (products.length + 1);
+  $('pImageUrl').value = p?.image_url || '';
+  $('pPhoto').value = '';
+  $('pVisible').checked = p ? !!p.is_visible : true;
+  $('pStock').checked = p ? !!p.in_stock : true;
+  $('productPreview').src = imgSrc(p?.image_url);
+  $('productError').textContent = '';
+  $('productModal').classList.remove('hidden');
+}
+function closeProductForm(){ $('productModal').classList.add('hidden'); }
+$('pPhoto').addEventListener('change', e => {
+  selectedPhoto = e.target.files[0] || null;
+  if(selectedPhoto) $('productPreview').src = URL.createObjectURL(selectedPhoto);
+});
+$('pImageUrl').addEventListener('input', e => { if(e.target.value.trim()) $('productPreview').src = e.target.value.trim(); });
+$('pName').addEventListener('input', e => { if(!editingId && !$('pSlug').dataset.touched) $('pSlug').value = slugify(e.target.value); });
+$('pSlug').addEventListener('input', e => { e.target.dataset.touched = '1'; e.target.value = slugify(e.target.value); });
+
+$('productForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('productError').textContent = '';
+  const name = $('pName').value.trim();
+  const slug = slugify($('pSlug').value || name);
+  let imageUrl = $('pImageUrl').value.trim();
+  $('saveProductBtn').disabled = true; $('saveProductBtn').textContent = selectedPhoto ? 'Uploading photo...' : 'Saving baby...';
+  try{
+    if(selectedPhoto){
+      const ext = (selectedPhoto.name.split('.').pop() || 'jpg').toLowerCase();
+      const path = slug + '/' + Date.now() + '.' + ext;
+      const up = await db.storage.from('product-images').upload(path, selectedPhoto, {upsert:true, contentType:selectedPhoto.type});
+      if(up.error) throw up.error;
+      imageUrl = db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+    }
+    const payload = {
+      slug, name,
+      price:Number($('pPrice').value || 0),
+      old_price:$('pOldPrice').value ? Number($('pOldPrice').value) : null,
+      description:$('pDescription').value.trim(),
+      image_url:imageUrl || 'images/luna.jpg',
+      sizes:$('pSizes').value.trim() || '16 inch,12 inch,20 inch',
+      sort_order:Number($('pSort').value || 0),
+      is_visible:$('pVisible').checked,
+      in_stock:$('pStock').checked,
+      updated_at:new Date().toISOString()
+    };
+    const res = editingId
+      ? await db.from('products').update(payload).eq('id', editingId)
+      : await db.from('products').insert(payload);
+    if(res.error) throw res.error;
+    closeProductForm();
+    await loadAll();
+    showSection('products');
+    toast(name + ' saved in your boutique.');
+  }catch(err){
+    $('productError').textContent = err.message || 'Could not save product.';
+  }finally{
+    $('saveProductBtn').disabled = false; $('saveProductBtn').textContent = 'Save Baby';
+  }
+});
+async function toggleProduct(id, field){
+  const p = products.find(x=>x.id===id); if(!p) return;
+  const value = !p[field];
+  const { error } = await db.from('products').update({[field]:value, updated_at:new Date().toISOString()}).eq('id', id);
+  if(error){ toast('Could not update product: ' + error.message); return; }
+  p[field] = value; renderDashboard(); renderProducts(); toast(p.name + ' updated.');
+}
+async function deleteProduct(id){
+  const p = products.find(x=>x.id===id);
+  if(!confirm('Delete ' + (p?.name || 'this baby') + ' from admin and store?')) return;
+  const { error } = await db.from('products').delete().eq('id', id);
+  if(error){ toast('Could not delete product: ' + error.message); return; }
+  products = products.filter(x=>x.id!==id); renderDashboard(); renderProducts(); toast('Product deleted.');
+}
+
+$('settingsForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const payload = {
+    id:1,
+    store_email:$('setEmail').value.trim(),
+    whatsapp:$('setWhatsapp').value.trim(),
+    announcement:$('setAnnouncement').value.trim(),
+    payment_details:$('setPayment').value.trim(),
+    updated_at:new Date().toISOString()
+  };
+  const { error } = await db.from('settings').upsert(payload);
+  if(error){ toast('Could not save settings: ' + error.message); return; }
+  toast('Settings saved.');
+});
+
+init();
+</script>
+</body>
+</html>
