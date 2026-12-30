@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- NEW CHECKOUT WITH ORDER EMAIL formsubmit -->
+<!-- NEW CHECKOUT WITH ORDER EMAIL + SUPABASE ADMIN ORDERS -->
 <html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Checkout — Little Loom</title><link rel="stylesheet" href="css/style.css"/>
 <style>
@@ -59,8 +59,8 @@
       </div>
       <!-- ===== END PAYMENT BOX ===== -->
 
-      <button class="buy-btn" style="padding:15px" type="submit">Place Order →</button>
-      <p class="note">Your order is sent automatically to <b>littleloomdoll@gmail.com</b>. We will reply with payment details.</p><p class="note" id="emailStatus" style="display:none"></p>
+      <button class="buy-btn" style="padding:15px" type="submit" id="placeOrderBtn">Place Order →</button>
+      <p class="note">Your order is sent automatically to <b>Little Loom</b>. We will reply with payment details.</p><p class="note" id="emailStatus" style="display:none"></p>
     </form>
     <div class="summary" id="orderSummary"><h3>Order Summary</h3><p>Select a product from Store first.</p></div>
   </div>
@@ -88,7 +88,9 @@
 <script>
 let current=null; try{current=JSON.parse(localStorage.getItem('littleloom_product')||'null')}catch(e){}
 if(current){document.getElementById('checkoutTitle').textContent='Order — '+current.name+' — $'+current.price;
-document.getElementById('orderSummary').innerHTML=`<h3>Order Summary</h3><img src="${current.img}" style="width:100%;border-radius:12px;margin:10px 0"><p><b>${current.name}</b></p><p>Price: $${current.price}</p><p>Gift ready + certificate included</p>`;}
+document.getElementById('orderSummary').innerHTML=`<h3>Order Summary</h3><img src="${current.img}" style="width:100%;border-radius:12px;margin:10px 0"><p><b>${current.name}</b></p><p>Size: ${current.size||'16 inch'}</p><p>Quantity: ${current.qty||1}</p><p>Price: $${current.price}</p><p><b>Total: $${(Number(current.price)*(current.qty||1)).toFixed(2)}</b></p><p>Gift ready + certificate included</p>`;
+if(current.size)document.getElementById('fSize').value=current.size;
+if(current.qty)document.getElementById('fQty').value=current.qty;}
 function showPayNote(radio){
   document.querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('selected'));
   radio.closest('.pay-opt').classList.add('selected');
@@ -132,15 +134,55 @@ function placeOrder(e){
   document.getElementById('successText').textContent=name+', your order '+orderId+' for '+qty+' x '+productName+' ($'+total+') is received. Payment method: '+pay+'. We sent your order to Little Loom and we will send you '+pay+' details on Email.';
   const statusEl=document.getElementById('emailStatus');
   statusEl.style.display='block';
-  statusEl.textContent='Sending order to littleloomdoll@gmail.com...';
-  // AUTOMATIC EMAIL to littleloomdoll@gmail.com via FormSubmit (no backend needed)
-  fetch('https://formsubmit.co/ajax/littleloomdoll@gmail.com',{
+  statusEl.textContent='Sending order to Little Loom...';
+  const placeBtn=document.getElementById('placeOrderBtn');
+  if(placeBtn){placeBtn.disabled=true;placeBtn.textContent='Sending Order...';}
+  let adminSaved=false;
+  let emailSent=false;
+  function updateOrderStatus(){
+    if(adminSaved && emailSent){
+      statusEl.textContent='✅ Order sent to Little Loom and saved in admin';
+    }else if(emailSent){
+      statusEl.textContent='✅ Order sent to Little Loom';
+    }
+  }
+  // SAVE ORDER TO SUPABASE ADMIN (behind the scenes, design unchanged)
+  fetch('https://wdfvzalpsvxtecdcahrt.supabase.co/rest/v1/orders',{
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'apikey':'sb_publishable_DsBhMUKkkykX-qeydU5NkQ_F-7nJE1I',
+      'Authorization':'Bearer sb_publishable_DsBhMUKkkykX-qeydU5NkQ_F-7nJE1I',
+      'Prefer':'return=minimal'
+    },
+    body:JSON.stringify({
+      order_code:orderId,
+      product_name:productName,
+      product_image:current?(current.img||'images/luna.jpg'):'images/luna.jpg',
+      size:size,
+      quantity:qty,
+      total_price:Number(total),
+      payment_method:pay,
+      customer_name:name,
+      customer_phone:phone,
+      customer_email:email,
+      address:address,
+      city:city,
+      country:country,
+      status:'New'
+    })
+  }).then(function(r){
+    if(r.ok){adminSaved=true;updateOrderStatus();}
+    else{console.log('Admin order save failed',r.status);}
+  }).catch(function(err){console.log('Admin order save failed',err);});
+  // AUTOMATIC EMAIL to Little Loom via Web3Forms (no backend needed)
+  fetch('https://api.web3forms.com/submit',{
     method:'POST',
     headers:{'Content-Type':'application/json','Accept':'application/json'},
     body:JSON.stringify({
-      _subject:'NEW ORDER '+orderId+' - '+productName+' x '+qty+' - '+pay+' - $'+total,
-      _template:'table',
-      _captcha:'false',
+      access_key:'8b357a37-b2f7-4c5c-9a87-4c83e0ad187c',
+      subject:'NEW ORDER '+orderId+' - '+productName+' x '+qty+' - '+pay+' - $'+total,
+      from_name:'Little Loom Orders',
       'Order ID':orderId,
       'Product':productName,
       'Size':size,
@@ -162,18 +204,22 @@ function placeOrder(e){
     })
   }).then(r=>r.json()).then((data)=>{
     if(data && (data.success=='true' || data.success===true)){
-      statusEl.textContent='✅ Order sent to littleloomdoll@gmail.com';
+      emailSent=true;
+      updateOrderStatus();
+      if(placeBtn){placeBtn.textContent='Order Sent ✓';}
     }else{
-      statusEl.textContent='⚠️ Almost done: open littleloomdoll@gmail.com, find FormSubmit email, click Activate, then place order again. Check Spam too.';
+      statusEl.textContent='Order saved on screen. If email did not send, tap Email Order Again below.';
       const btn=document.getElementById('backupEmailBtn');
       btn.style.display='inline-block';
       btn.href='mailto:littleloomdoll@gmail.com?subject='+encodeURIComponent('NEW ORDER - '+productName+' x '+qty+' - '+pay)+'&body='+encodeURIComponent(orderDetails);
+      if(placeBtn){placeBtn.disabled=false;placeBtn.textContent='Place Order →';}
     }
   }).catch(()=>{
     statusEl.textContent='Order saved on screen. If email did not send, tap Email Order Again below.';
     const btn=document.getElementById('backupEmailBtn');
     btn.style.display='inline-block';
     btn.href='mailto:littleloomdoll@gmail.com?subject='+encodeURIComponent('NEW ORDER - '+productName+' x '+qty+' - '+pay)+'&body='+encodeURIComponent(orderDetails);
+    if(placeBtn){placeBtn.disabled=false;placeBtn.textContent='Place Order →';}
   });
   window.scrollTo({top:0,behavior:'smooth'});
 }
